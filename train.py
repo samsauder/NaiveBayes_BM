@@ -1,5 +1,5 @@
 from helpers import *
-
+from preprocess import preprocess
 
 
 # Input  |  two lists of filenames: one for positive class, one for negative class
@@ -17,7 +17,7 @@ def train(p_docs, n_docs):
     lambdas = lambs(p_probs, n_probs)
 
     # 3. compute the logprior
-    logprior = float(np.log(len(p_docs)/len(n_docs)))
+    logprior = np.log(len(p_docs)/len(n_docs))
 
     return lambdas, logprior
 
