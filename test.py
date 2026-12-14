@@ -1,6 +1,7 @@
 from train import preprocess
 
 
+# Asserting functionality of preprocess(filename)
 def preprocess_test():
     rel_path = 'resources/dataset/BMtest.txt'
 
@@ -10,5 +11,10 @@ def preprocess_test():
     print(f"\n{tags}")
     assert tags == tags_expected  # assert that the tags extracted match the expected tags
     print(f"\nSUCCESS | test tag-list extracted")
+
+
+# Asserting functionality of train(p_docs, n_docs)
+def train_test():
+    return None
 
 preprocess_test()
