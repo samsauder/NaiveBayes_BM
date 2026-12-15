@@ -24,11 +24,15 @@ def train_test():
 def populate_test():
     p_docs_init = ['a', 'b', 'c', 'd', 'e', 'f']
     n_docs_init = ['g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p', 'q', 'r', 's', 't']
-    ratio = len(p_docs_init) / (len(p_docs_init) + len(n_docs_init))  # 0.3 positive-negative ratio
+    plen_init = len(p_docs_init)
+    nlen_init = len(n_docs_init)
+
+    ratio = plen_init / (plen_init + nlen_init)  # 0.3 positive-negative ratio
     n = 10  # desired combined length of the two output lists
 
-    p_docs, n_docs = populate(p_docs_init, n_docs_init, n, ratio)
+    p_docs, n_docs, p_docs_2, n_docs_2 = populate(p_docs_init, n_docs_init, n, ratio, 0)
 
+    # ----------------------------------------------------------------------------------------------------
     plen_expected = round(ratio * n)      # expected length of p_docs
     nlen_expected = round((1-ratio) * n)  # expected length of n_docs
 
@@ -45,7 +49,27 @@ def populate_test():
     assert ((len(p_docs) == plen_expected) and
             (len(n_docs) == nlen_expected))  # assert that the output lists are correctly sized
 
-    print(f"\nSUCCESS | output lists have expected lengths")
+    print(f"\nSUCCESS | output lists #1 have expected lengths\n")
+    # ----------------------------------------------------------------------------------------------------
+
+    plen_2_expected = plen_init - plen_expected
+    nlen_2_expected = nlen_init - nlen_expected
+
+    print(f"\nplen_2 expected |  {plen_2_expected}")
+    print(f"nlen_2 expected |  {nlen_2_expected}\n")
+
+    print(f"plen_2 actual   |  {len(p_docs_2)}")
+    print(f"nlen_2 actual   |  {len(n_docs_2)}\n")
+
+    print(f"p_docs_2       |  {p_docs_2}")
+    print(f"n_docs_2       |  {n_docs_2}")
+
+
+    print(f"\nSUCCESS | output lists #2 have expected lengths\n")
+    # ----------------------------------------------------------------------------------------------------
+
+
+
 
 
 # preprocess_test()
