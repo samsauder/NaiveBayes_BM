@@ -11,8 +11,7 @@ def predict(taglist, lambdas, logprior):
 
     sum += logprior
 
-    print(f"\nNet Lambda | {round(sum, 2)}")
+    print(f"\t\t\t[ λ : {round(sum, 2)} ]\n")
 
     return sum > 0  # return True if net lambda score is greater than 0
-
 
