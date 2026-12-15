@@ -1,12 +1,12 @@
 from helpers import *
-## from main import gen_filenames
+from predict import predict
 from preprocess import preprocess
 
 
 # Input  |  two lists of filenames: one for positive class, one for negative class
 # Output |  a lambda table for each class and a logprior
 def train(p_docs, n_docs):
-    print("Training model...")
+    print("\n\n\nTraining model...")
 
     # 1. preprocess (tokenize a comma separated list of tags)
     p_taglists = [preprocess(doc) for doc in p_docs]
@@ -25,23 +25,53 @@ def train(p_docs, n_docs):
 # ---------------------------------------------------------------------------------------------------------------------
 
 # Validate the model on unseen data: train and test across k subset-combos and average performance
-# Input: index range of the dataset, the number of folds k
-def kfold(start_i, end_i, k):
+# Input: positive documents, negative documents, the number of folds k
+def kfold(p_docs_init, n_docs_init, k):
+    print(f"Performing {k}-fold Validation...")
 
-    # get master list of taglist filenames (from /resources/dataset)
-    ## docs = gen_filenames(start_i, end_i, "resources/dataset/", 'BM', '.txt')  # every taglist file
-
-    # performance = None
+    performance = 0
 
     for fold in range(0, k):  # successively use each individual fold as test data
+        p_docs, n_docs = p_docs_init[:], n_docs_init[:]  # modify a copy the original documents
+        p_fold, n_fold, p_rest, n_rest = partition(p_docs, n_docs, k, fold)
 
         # train the model on (k-1) folds
-        lambdas, logprior = train()
+        lambdas, logprior = train(p_rest, n_rest)
 
         # test the model on the remaining fold
+        performance += test(p_fold, n_fold, lambdas, logprior)
 
-        return
 
+    return performance / k  # return averaged performance
+
+
+# Input: positive documents, negative documents (unseen)
+# Output: performance of the model on the unseen data: p_fold union n_fold
+def test(p_fold, n_fold, lambdas, logprior):
+    print("\tTesting model...")
+    # turn p_fold and n_fold into p_taglists and n_taglists
+    p_taglists = [preprocess(doc) for doc in p_fold]
+    n_taglists = [preprocess(doc) for doc in n_fold]
+
+    match_count = 0  # the number of times a prediction was correct
+
+    for taglist in p_taglists:
+        print(f"\t\t(+) ->  {taglist}")
+        if predict(taglist, lambdas, logprior):  # prediction: positive
+            match_count += 1
+
+    for taglist in n_taglists:
+        print(f"\t\t(-) ->  {taglist}")
+        if not predict(taglist, lambdas, logprior):  # prediction: negative
+            match_count += 1
+
+    accuracy = match_count / (len(p_fold) + len(n_fold))  # num correct predictions / num total predictions
+
+    print(f"\t(ACCURACY  {accuracy})")
+
+    performance = accuracy  # accuracy is used as the performance metric
+
+    return performance
 
 
 # Input:  all positive docs, all negative docs, # of folds, starting index of the test fold
@@ -56,41 +86,42 @@ def partition(p_docs, n_docs, k, fold_i):
     fold = None  # the fold portion of the union of all docs      (a tuple of positive and negative lists)
     rest = None  # the remaining portion of the union of all docs (a tuple of positive and negative lists)
 
-    ratio = p_docs / n_docs  # initial pos/neg ratio among documents
+    ratio = len(p_docs) / len(n_docs)  # initial pos/neg ratio among documents
 
     ## ---------------------------------------------------------------------------------------------
     fold_size = round(  (1 / k) * m  )      # number of elements in the fold
-    # rest_size = round(  ((k-1) / k) * m  )  # number of elements in the non-fold
 
     # populate fold and rest (retaining initial pos/neg doc ratio)
-    p_fold, n_fold, p_rest, n_rest = populate(p_docs, n_docs, fold_size, ratio)
+    p_fold, n_fold, p_rest, n_rest = populate(p_docs, n_docs, fold_size, fold_i, k)
 
     ## ---------------------------------------------------------------------------------------------
 
     return p_fold, n_fold, p_rest, n_rest
 
 
-
 # Populates two lists (summing to size n) each with positive and negative documents, returns these lists and their complements
 #   (preserving the initial pos/neg ratio as much as possible)
 # INPUTS: positive docs, negative docs, n, ratio, index to begin the fold at
-def populate(p_docs_init, n_docs_init, n, ratio, fold_i):
+def populate(p_docs_init, n_docs_init, n, fold_i, k):
     plen_init = len(p_docs_init)
     nlen_init = len(n_docs_init)
 
-    m = plen_init + nlen_init  # total number of initial documents
-    x = n/m                    # factor to scale the total number of initial documents by
-
     # ------------------------------------------------------------
-    p_end_i = round(x * plen_init)  # end index for the p_docs sublist
-    n_end_i = round(x * nlen_init)  # end index for the n_docs sublist
+    pk_rat = plen_init / k  # ratio of plen_init to k
+    nk_rat = nlen_init / k  # ratio of nlen_init to k
+
+    p_start_i = round( pk_rat * fold_i )
+    n_start_i = round( nk_rat * fold_i )
+
+    p_end_i = p_start_i + round(pk_rat)
+    n_end_i = n_start_i + round(nk_rat)
 
     # Construct the scaled down lists (retaining pos/neg ratio) for p_docs and n_docs
-    p_docs = p_docs_init[fold_i: p_end_i]  # get the p_docs sublist
-    del p_docs_init[fold_i : p_end_i]      #   delete it out of the initial list
+    p_docs = p_docs_init[p_start_i : p_end_i]  # get the p_docs sublist
+    del p_docs_init[p_start_i : p_end_i]       #   delete it out of the initial list
 
-    n_docs = n_docs_init[fold_i: n_end_i]  # get the n_docs sublist
-    del n_docs_init[fold_i : n_end_i]      #   delete it out of the initial list
+    n_docs = n_docs_init[n_start_i : n_end_i]  # get the n_docs sublist
+    del n_docs_init[n_start_i : n_end_i]       #   delete it out of the initial list
 
     # get the remaining docs from the initial lists of docs
     #   by this point the earlier subsets should be deleted, so p_docs_init and n_docs_init can be used for sets 2
@@ -100,27 +131,3 @@ def populate(p_docs_init, n_docs_init, n, ratio, fold_i):
     # ------------------------------------------------------------
 
     return p_docs, n_docs, p_docs_2, n_docs_2
-
-
-# Populates two lists (summing to size n) each with positive and negative documents
-#   (preserving the initial pos/neg ratio as much as possible)
-# def populate(p_docs_init, n_docs_init, n, ratio):
-    plen_init = len(p_docs_init)
-    nlen_init = len(n_docs_init)
-
-    m = plen_init + nlen_init  # total number of initial documents
-    x = n / m  # factor to scale the total number of initial documents by
-
-    # ------------------------------------------------------------
-    # Construct the scaled down lists (retaining pos/neg ratio)
-    p_end_i = round(x * plen_init)  # end index for the p_docs sublist
-    n_end_i = round(x * nlen_init)  # end index for the n_docs sublist
-
-    p_docs = p_docs_init[0:p_end_i]  # get the p_docs sublist
-    n_docs = n_docs_init[0:n_end_i]  # get the n_docs sublist
-
-    # ------------------------------------------------------------
-
-    return p_docs, n_docs
-
-
