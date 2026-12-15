@@ -45,6 +45,19 @@ def kfold(p_docs_init, n_docs_init, k):
     return performance / k  # return averaged performance
 
 
+# Calculate the number of times the model gave a correct negative prediction
+def percentPredictedNegative(n_match_count, n_count):
+    return n_match_count / n_count  # num correct positive predictions / num total positive predictions
+
+# Calculate the number of times the model gave a correct positive prediction
+def percentPredictedPositive(p_match_count, p_count):
+    return p_match_count / p_count  # num correct positive predictions / num total positive predictions
+
+# Calculate the number of time the model gave a correct position of either kind
+def percentPredicted(match_count, p_count, n_count):
+    return match_count / (p_count + n_count)
+
+
 # Input: positive documents, negative documents (unseen)
 # Output: performance of the model on the unseen data: p_fold union n_fold
 def test(p_fold, n_fold, lambdas, logprior):
@@ -53,21 +66,24 @@ def test(p_fold, n_fold, lambdas, logprior):
     p_taglists = [preprocess(doc) for doc in p_fold]
     n_taglists = [preprocess(doc) for doc in n_fold]
 
-    match_count = 0  # the number of times a prediction was correct
+    p_match_count = 0  # the number of times a prediction was correct
+    n_match_count = 0
 
     for taglist in p_taglists:
         print(f"\t\t(+) ->  {taglist}")
         if predict(taglist, lambdas, logprior):  # prediction: positive
-            match_count += 1
+            p_match_count += 1
 
     for taglist in n_taglists:
         print(f"\t\t(-) ->  {taglist}")
         if not predict(taglist, lambdas, logprior):  # prediction: negative
-            match_count += 1
+            n_match_count += 1
 
-    accuracy = match_count / (len(p_fold) + len(n_fold))  # num correct predictions / num total predictions
+    # accuracy = percentPredictedPositive(p_match_count, len(p_fold))
+    accuracy = percentPredicted(p_match_count + n_match_count, len(p_fold), len(n_fold))
 
-    print(f"\t(ACCURACY  {accuracy})")
+    print("----------------------------------------------------------------------------------------------------")
+    print(f"\tACCURACY  {accuracy}")
 
     performance = accuracy  # accuracy is used as the performance metric
 

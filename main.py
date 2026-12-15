@@ -35,7 +35,7 @@ def main():
 
     # ================================================================================================================
 
-    accuracy = kfold(p_docs, n_docs, 5)
+    accuracy = kfold(p_docs, n_docs, 4)
     print(f"\n\n(AVERAGE ACCURACY | {round(accuracy, 2)})")
 
 
