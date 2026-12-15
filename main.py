@@ -17,29 +17,48 @@ def main():
     p_docs = gen_filenames(0, neg_i - 1, "resources/dataset/", 'BM', '.txt')   # positive docs
     n_docs = gen_filenames(neg_i, 31, "resources/dataset/", 'BM', '.txt')  # negative docs
 
-    ## lambdas, logprior = train(p_docs, n_docs)
+    lambdas, logprior = train(p_docs, n_docs)
 
-    ## print("\n")
-    ## print("{:<30} {:<30}".format("TAG", "LAMBDA"))
-    ## print("----------------------------------------")
-    ## as_table(lambdas)
+    print("\n")
+    print("{:<30} {:<30}".format("TAG", "LAMBDA"))
+    print("----------------------------------------")
+    as_table(lambdas)
+
     # ================================================================================================================
     # Predict class for a new list of tags
+    print("===========================================================================================================")
+    rel_path = 'resources/dataset/BMtest3.txt'
 
-    ##rel_path = 'resources/dataset/BMtest3.txt'
+    print(f"Classifying {rel_path[18:]}\n")
+    print("----------------------------------------")
 
-    ## taglist = preprocess(rel_path)                # get taglist from file
-    ## result = predict(taglist, lambdas, logprior)  # predict result
+    taglist = preprocess(rel_path)  # get taglist from file
+    print(f"{taglist}")
 
-    ## print(f"Like? |  {result}")
+    result = predict(taglist, lambdas, logprior)  # predict result
 
+    print(f"Like? |  {result}")
+    print("===========================================================================================================")
+    ## return # stop before computing accuracy
     # ================================================================================================================
 
-    accuracy = kfold(p_docs, n_docs, 4)
-    print(f"\n\n(AVERAGE ACCURACY | {round(accuracy, 2)})")
+    # print(f"\nbestk={bestk(p_docs, n_docs)}")
+    k = 10  # number of folds
+    accuracy = kfold(p_docs, n_docs, k)  # best (up to 10): 10
+    print(f"\n\n[ AVERAGE ACCURACY    {round(accuracy, 2)} ]    w/  Stratified {k}-fold Validation")
 
 
+def bestk(p_docs, n_docs):
+    best = -1
+    best_i = -1
 
+    for i in range(2, 11): # from 2 to 29 (inclusive)
+        accuracy = kfold(p_docs, n_docs, i)
+        if accuracy > best:
+            best = accuracy
+            best_i = i
+
+    return best_i
 
 main()
 
