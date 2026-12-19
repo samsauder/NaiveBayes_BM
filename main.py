@@ -12,10 +12,8 @@ def gen_filenames(start_i, end_i, path, prefix, extension):
 def main():
     print("NaiveBayes_BM")
 
-    neg_i = 10  # the index at which the negative documents begin (so that the dataset's labels can be modified later)
-
-    p_docs = gen_filenames(0, neg_i - 1, "resources/dataset/", 'BM', '.txt')   # positive docs
-    n_docs = gen_filenames(neg_i, 31, "resources/dataset/", 'BM', '.txt')  # negative docs
+    p_docs = gen_filenames(0, 42, "resources/dataset/positive/", '', '.txt')   # positive docs
+    n_docs = gen_filenames(1, 22, "resources/dataset/negative/", 'BM', 'n.txt')  # negative docs
 
     lambdas, logprior = train(p_docs, n_docs)
 
@@ -24,10 +22,11 @@ def main():
     print("----------------------------------------")
     as_table(lambdas)
 
+    # return # stop before predicting on a new album
     # ================================================================================================================
     # Predict class for a new list of tags
     print("===========================================================================================================")
-    rel_path = 'resources/dataset/BMtest3.txt'
+    rel_path = 'resources/dataset/millbrook_memories.txt'
 
     print(f"Classifying {rel_path[18:]}\n")
     print("----------------------------------------")
@@ -39,13 +38,15 @@ def main():
 
     print(f"Like? |  {result}")
     print("===========================================================================================================")
-    ## return # stop before computing accuracy
+
+    # return # stop before computing accuracy
     # ================================================================================================================
 
-    # print(f"\nbestk={bestk(p_docs, n_docs)}")
-    k = 10  # number of folds
+    k = 2  # number of folds
     accuracy = kfold(p_docs, n_docs, k)  # best (up to 10): 10
-    print(f"\n\n[ AVERAGE ACCURACY    {round(accuracy, 2)} ]    w/  Stratified {k}-fold Validation")
+    print(f"\nbestk={bestk(p_docs, n_docs)}")
+
+    print(f"\n\n[ AVERAGE ACCURACY    {round(accuracy, 4) * 100}% ]    w/  Stratified {k}-fold Validation")
 
 
 def bestk(p_docs, n_docs):

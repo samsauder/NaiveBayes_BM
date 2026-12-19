@@ -79,9 +79,9 @@ def test(p_fold, n_fold, lambdas, logprior):
         if not predict(taglist, lambdas, logprior):  # prediction: negative
             n_match_count += 1
 
-    # accuracy = percentPredictedPositive(p_match_count, len(p_fold))
+    accuracy = percentPredictedPositive(p_match_count, len(p_fold))
     # accuracy = percentPredicted(p_match_count + n_match_count, len(p_fold), len(n_fold))
-    accuracy = percentPredictedNegative(n_match_count, len(n_fold))
+    # accuracy = percentPredictedNegative(n_match_count, len(n_fold))
 
     print("----------------------------------------------------------------------------------------------------")
     print(f"\tACCURACY  {round(accuracy, 2)}")
