@@ -11,8 +11,6 @@ def train(p_docs, n_docs):
     p_taglists = [preprocess(doc)[0] for doc in p_docs]
     n_taglists = [preprocess(doc)[0] for doc in n_docs]
 
-    # print(f"14.training   p_taglists={p_taglists}")
-
     # 2. compute frequency tables, conditional probability tables, and lambda tables
     p_freqs, n_freqs = freqs(p_taglists, n_taglists)
     p_probs, n_probs = probs(p_freqs, n_freqs)
@@ -28,66 +26,64 @@ def train(p_docs, n_docs):
 # Validate the model on unseen data: train and test across k subset-combos and average performance
 # Input: positive_good+ documents, negative_mid- documents, the number of folds k
 def kfold(p_docs_init, n_docs_init, k, threshold, metric):
-    print(f"Performing {k}-fold Validation...")
+    print(f"Performing {k}-fold Validation...\n")
 
-    performance = 0
+    performance_sum = 0
 
     for fold in range(0, k):  # successively use each individual fold as test data
         p_docs, n_docs = p_docs_init[:], n_docs_init[:]  # modify a copy the original documents
         p_fold, n_fold, p_rest, n_rest = partition(p_docs, n_docs, k, fold)
 
         # train the model on (k-1) folds
-        print(f"\n\n\nTraining Model |  Iteration {fold}")
-
         lambdas, logprior = train(p_rest, n_rest)
 
         # test the model on the remaining fold
-        performance += test(p_fold, n_fold, lambdas, logprior, threshold, metric)
+        performance = test(p_fold, n_fold, lambdas, logprior, threshold, metric)  # accuracy
+        performance_sum += performance
+        print("=====================================================================")
+        print(f"[{fold}]    Training/Testing Model  |  {round(performance * 100, 2)}% Accuracy\n\n")
 
-
-    return performance / k  # return averaged performance
+    return performance_sum / k  # return averaged performance
 
 
 # Calculate the number of times the model gave a correct negative_mid- prediction
 def percentPredictedNegative(n_match_count, n_count):
-    print("[% N]")
     return n_match_count / n_count  # num correct positive_good+ predictions / num total positive_good+ predictions
 
 
 # Calculate the number of times the model gave a correct positive_good+ prediction
 def percentPredictedPositive(p_match_count, p_count):
-    print("[% P]")
     return p_match_count / p_count  # num correct positive_good+ predictions / num total positive_good+ predictions
 
 
 # Calculate the number of time the model gave a correct position of either kind
 def percentPredicted(match_count, p_count, n_count):
-    print("[%]")
     return match_count / (p_count + n_count)
 
 
 # Input: positive_good+ documents, negative_mid- documents (unseen)
 # Output: performance of the model on the unseen data: p_fold union n_fold
 def test(p_fold, n_fold, lambdas, logprior, threshold, metric):
-    print("\tTesting model...")
     # turn p_fold and n_fold into p_taglists and n_taglists
-    p_taglists = [preprocess(doc)[0] for doc in p_fold]  # !!
-    n_taglists = [preprocess(doc)[0] for doc in n_fold]  # !!
+    p_taglists = [preprocess(doc)[0] for doc in p_fold]
+    n_taglists = [preprocess(doc)[0] for doc in n_fold]
 
     p_match_count = 0  # the number of times a prediction was correct
     n_match_count = 0
 
     for taglist in p_taglists:
-        print(f"\t\t(+) ->  {taglist}")
         if predict(taglist, lambdas, logprior, threshold):  # prediction: positive_good+
+            print("\t\t+")
             p_match_count += 1
+        else:
+            print("\t\tX")
 
     for taglist in n_taglists:
-        print(f"\t\t(-) ->  {taglist}")
         if not predict(taglist, lambdas, logprior, threshold):  # prediction: negative_mid-
+            print("\t\t-")
             n_match_count += 1
-
-    metric_sym = None
+        else:
+            print("\t\tX")
 
     # Select the accuracy metric to test on
     if metric == "POS":
@@ -99,13 +95,6 @@ def test(p_fold, n_fold, lambdas, logprior, threshold, metric):
     else:  # error
         print(f"No such metric '{metric}'")
         return -1
-
-    metric_sym = metric
-
-
-
-    print("----------------------------------------------------------------------------------------------------")
-    print(f"\t[ACCURACY] :  {round(accuracy, 2)}")
 
     performance = accuracy  # accuracy is used as the performance metric
 

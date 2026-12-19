@@ -8,18 +8,9 @@ from training import train, kfold
 
 
 # Returns a list of filename paths from a start index to an end index (both inclusive) in /resources/dataset/
-def gen_filenames(start_i, end_i, path, prefix, extension):
+def gen_filenames(path):
     filenames = os.listdir(path)
-
-    # print(os.listdir(path))
-    # return os.listdir(path)
-
     filenames1 = ["".join([path, filename]) for filename in filenames]
-    # filenames = ["".join([path, prefix, str(num), extension]) for num in list(range(start_i, end_i + 1))]
-    # print(f"\nfilenames1={filenames1}")
-    # print(f"filenames={filenames}")
-    # print(f"equal={filenames == filenames1}")
-
     return filenames1
 
 
@@ -27,21 +18,20 @@ def main():
     print("NaiveBayes_BM")
     print("=====================================================================\n\n")
 
-    # p_docs = gen_filenames(0, 42, "resources/dataset/positive_good+/", '', '.txt')   # positive_good+ docs
-    p_docs = gen_filenames(0, 42, "resources/dataset/positive_excellent/", '', '.txt')   # positive_excellent docs
-
-    n_docs = gen_filenames(1, 22, "resources/dataset/negative_mid-/", 'BM', 'n.txt')  # negative_mid- docs
-
+    # p_docs = gen_filenames("resources/dataset/positive_good+/")   # positive_good+ docs
+    p_docs = gen_filenames("resources/dataset/positive_excellent/")   # positive_excellent docs
+    n_docs = gen_filenames("resources/dataset/negative_mid-/")  # negative_mid- docs
 
     lambdas, logprior = train(p_docs, n_docs)
 
     # ---------------------------------------------------------------------------------------------------------------
-    threshold = -10  # num that lambda scores must be above to be positive_good+
+    threshold = 0  # num that lambda scores must be above to be positive_good+
+    k = 7
 
-    ## project_favorites(p_docs, n_docs, lambdas, logprior)
-    ## table(lambdas, "TAG", "LAMBDA")  # word-lambda table
+    project_favorites(p_docs, n_docs, lambdas, logprior)
+    table(lambdas, "TAG", "LAMBDA")  # word-lambda table
     display_prediction("/test/test", lambdas, logprior)  # classify the specified album, given lambdas and logprior
-    ## display_accuracy(p_docs, n_docs, threshold, 2)  # show the accuracy of the model with the given lambda prediction threshold
+    display_accuracy(p_docs, n_docs, threshold, k)  # show the accuracy of the model with the given lambda prediction threshold
 
 
 # Show the ranked list of album names and their net lambda scores
@@ -64,8 +54,8 @@ def display_accuracy(p_docs, n_docs, threshold, k):
     metric = "POS"
     accuracy = kfold(p_docs, n_docs, k, threshold, metric)  # best (up to 10): 10
 
-    print(f"\nbestk={bestk(p_docs, n_docs, threshold, metric)}")
-    print(f"\n\n| Mean ACCURACY ({metric})   {round(accuracy * 10, 2) * 10}% |    w/  Stratified {k}-fold Validation")
+    # print(f"\nbestk={bestk(p_docs, n_docs, threshold, metric)}")
+    print(f"\n\n| Average ACCURACY ({metric})    {round(accuracy * 100, 2)}% |    w/  Stratified {k}-fold Validation")
 
 
 # Show the lambdas table of {word : score} entries
@@ -90,7 +80,7 @@ def display_prediction(filename, lambdas, logprior):
     rel_path = 'resources/dataset/' + filename + ".txt"
 
     print(f"Classifying {rel_path[18:]}")
-    print("----------------------------------------")
+    print("-----------------------------------------------------------------------------------------------------------")
 
     taglist = preprocess(rel_path)[0]  # get taglist from file
     print(f"{taglist}")
