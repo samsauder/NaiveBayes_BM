@@ -1,2 +1,0 @@
-# NaiveBayes_BM
-$END$

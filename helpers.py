@@ -42,7 +42,7 @@ def lambs(p_probs, n_probs):  # work in progress
     return dsort(lambdas)
 
 
-# Computes the log likelihood of the ratio between a word's positive and negative conditional probabilities
+# Computes the log likelihood of the ratio between a word's positive_good+ and negative_mid- conditional probabilities
 def score(p_prob, n_prob):
     return np.log(np.float64(p_prob)/np.float64(n_prob))
 
@@ -60,4 +60,4 @@ def prob_smooth(word, freqs):
 # Visualize a dictionary as an ASCII table
 def as_table(dictionary):
     for k, v in dictionary.items():
-        print("{:<30} {:<30}".format(k, round(v, 2)))
+        print("{:<100} {:<30}".format(k, round(v, 2)))

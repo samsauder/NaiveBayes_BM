@@ -4,14 +4,24 @@ from training import populate
 
 # Asserting functionality of preprocess(filename)
 def preprocess_test():
-    rel_path = 'resources/dataset/BMtest.txt'
+    rel_path = 'resources/dataset/test/BMtest.txt'
 
+    name_expected = "Example album"
     tags_expected = ['lush', 'nature', 'mellow', 'melancholic', 'lo-fi', 'acoustic', 'surreal']
 
-    tags = preprocess(rel_path)
+    tags, name = preprocess(rel_path)  # get album's name and list of tags
+
+    # ================================================================================================
+    print(f"\nName |  '{name}'")
+    assert name == name_expected
+
+    # ================================================================================================
     print(f"\n{tags}")
     assert tags == tags_expected  # assert that the tags extracted match the expected tags
     print(f"\nSUCCESS | test tag-list extracted")
+    # ================================================================================================
+
+
     return tags
 
 
@@ -21,13 +31,13 @@ def train_test():
 
 
 # Assert that populate(p_docs_init, n_docs_init, n, ratio) outputs two lists with pos/neg ratios matching the initial ratio
-def populate_test():
+# def populate_test():
     p_docs_init = ['a', 'b', 'c', 'd', 'e', 'f']
     n_docs_init = ['g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p', 'q', 'r', 's', 't']
     plen_init = len(p_docs_init)
     nlen_init = len(n_docs_init)
 
-    ratio = plen_init / (plen_init + nlen_init)  # 0.3 positive-negative ratio
+    ratio = plen_init / (plen_init + nlen_init)  # 0.3 positive_good+-negative_mid- ratio
     n = 10  # desired combined length of the two output lists
 
     p_docs, n_docs, p_docs_2, n_docs_2 = populate(p_docs_init, n_docs_init, n, ratio, 0)
@@ -72,5 +82,5 @@ def populate_test():
 
 
 
-# preprocess_test()
-populate_test()
+preprocess_test()
+# populate_test()
