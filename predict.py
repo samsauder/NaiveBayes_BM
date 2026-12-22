@@ -3,9 +3,11 @@
 
 # Input: a list of tags, the lambdas dictionary, the logprior (from training)
 # Output: a result boolean: True if positive_good+, False if negative_mid-
-def predict(taglist, lambdas, logprior, threshold):
+def predict(taglist, lambdas, logprior, threshold, verbose_mode):
     sum = score(taglist, lambdas, logprior)
-    print(f"\t(λ)  {round(sum, 2)}")
+
+    if verbose_mode:
+        print(f"\t(λ)  {round(sum, 2)}")
 
     return sum > threshold  # return True if net lambda score is greater than 0
 

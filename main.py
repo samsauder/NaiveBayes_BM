@@ -19,19 +19,24 @@ def main():
     print("=====================================================================\n\n")
 
     # p_docs = gen_filenames("resources/dataset/positive_good+/")   # positive_good+ docs
-    p_docs = gen_filenames("resources/dataset/positive_excellent/")   # positive_excellent docs
+    # p_docs = gen_filenames("resources/dataset/positive_excellent/")   # positive_excellent docs
+    p_docs = gen_filenames("resources/dataset/positive_perfect/")   # positive_perfect docs
     n_docs = gen_filenames("resources/dataset/negative_mid-/")  # negative_mid- docs
 
     lambdas, logprior = train(p_docs, n_docs)
 
     # ---------------------------------------------------------------------------------------------------------------
     threshold = 0  # num that lambda scores must be above to be positive_good+
-    k = 7
+    k = 20  # best for POS: 20
+    metric = "POS"
+    find_best_k = False
+    verbose_mode_dp = True   # individual training/testing output or not for display prediction
+    verbose_mode_da = False  # individual training/testing output or not for display_accuracy
 
     project_favorites(p_docs, n_docs, lambdas, logprior)
     table(lambdas, "TAG", "LAMBDA")  # word-lambda table
-    display_prediction("/test/test", lambdas, logprior)  # classify the specified album, given lambdas and logprior
-    display_accuracy(p_docs, n_docs, threshold, k)  # show the accuracy of the model with the given lambda prediction threshold
+    display_prediction("/test/test", lambdas, logprior, threshold, verbose_mode_dp)  # classify the specified album, given lambdas and logprior
+    display_accuracy(p_docs, n_docs, threshold, k, metric, find_best_k, verbose_mode_da)  # show the accuracy of the model with the given lambda prediction threshold
 
 
 # Show the ranked list of album names and their net lambda scores
@@ -49,13 +54,15 @@ def project_favorites(p_docs, n_docs, lambdas, logprior):
     table(scored_albums_dsc, "ALBUM", "LAMBDA (Σ)")
 
 
-def display_accuracy(p_docs, n_docs, threshold, k):
+def display_accuracy(p_docs, n_docs, threshold, k, metric, find_best_k, verbose_mode):
     print("[ACCURACY]\n")
-    metric = "POS"
-    accuracy = kfold(p_docs, n_docs, k, threshold, metric)  # best (up to 10): 10
+    accuracy = kfold(p_docs, n_docs, k, threshold, metric, verbose_mode)  # best (up to 10): 10
 
-    # print(f"\nbestk={bestk(p_docs, n_docs, threshold, metric)}")
-    print(f"\n\n| Average ACCURACY ({metric})    {round(accuracy * 100, 2)}% |    w/  Stratified {k}-fold Validation")
+
+    if find_best_k:
+        print(f"\nbestk={bestk(p_docs, n_docs, threshold, metric, verbose_mode)}")
+    else:
+        print(f"\n\n| Average ACCURACY ({metric})    {round(accuracy * 100, 2)}% |    w/  Stratified {k}-fold Validation")
 
 
 # Show the lambdas table of {word : score} entries
@@ -75,7 +82,7 @@ def table(lambdas, col1, col2):
 
 
 # Show the model's prediction (+ / -) for the album specified by the supplied filename
-def display_prediction(filename, lambdas, logprior):
+def display_prediction(filename, lambdas, logprior, threshold, verbose_mode):
     print("===========================================================================================================")
     rel_path = 'resources/dataset/' + filename + ".txt"
 
@@ -85,8 +92,7 @@ def display_prediction(filename, lambdas, logprior):
     taglist = preprocess(rel_path)[0]  # get taglist from file
     print(f"{taglist}")
 
-    threshold = 0  # number that lambda score must be higher than to be a positive_good+
-    result = predict(taglist, lambdas, logprior, threshold)  # predict result
+    result = predict(taglist, lambdas, logprior, threshold, verbose_mode)  # predict result
 
     print(f"[Recommended : {result}]")
     print("===========================================================================================================")
@@ -96,12 +102,13 @@ def display_prediction(filename, lambdas, logprior):
 # -----------------------------------------------------------------------------------------------------------------------
 # Misc Helpers
 
-def bestk(p_docs, n_docs, threshold, metric):
+def bestk(p_docs, n_docs, threshold, metric, verbose_mode):
     best = -1
     best_i = -1
+    upper_bound = 30  # previosuly 11 (exlusive)
 
-    for i in range(2, 11): # from 2 to 29 (inclusive)
-        accuracy = kfold(p_docs, n_docs, i, threshold, metric)
+    for i in range(2, upper_bound): # from 2 to 29 (inclusive)
+        accuracy = kfold(p_docs, n_docs, i, threshold, metric, verbose_mode)
         if accuracy > best:
             best = accuracy
             best_i = i
