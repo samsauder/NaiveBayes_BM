@@ -9,7 +9,10 @@ def train(p_docs, n_docs):
     # 1. preprocess (tokenize a comma separated list of tags)
 
     p_taglists = [preprocess(doc)[0] for doc in p_docs]
-    n_taglists = [preprocess(doc)[0] for doc in n_docs]
+    n_taglists = []
+
+    if n_docs:  # if n_docs isn't empty
+        n_taglists = [preprocess(doc)[0] for doc in n_docs]
 
     # 2. compute frequency tables, conditional probability tables, and lambda tables
     p_freqs, n_freqs = freqs(p_taglists, n_taglists)
@@ -17,7 +20,8 @@ def train(p_docs, n_docs):
     lambdas = lambs(p_probs, n_probs)
 
     # 3. compute the logprior
-    logprior = np.log(len(p_docs)/len(n_docs))
+    den = 1 if not n_docs else len(n_docs)
+    logprior = np.log(len(p_docs)/den)
 
     return lambdas, logprior
 
@@ -25,8 +29,8 @@ def train(p_docs, n_docs):
 
 # Validate the model on unseen data: train and test across k subset-combos and average performance
 # Input: positive_good+ documents, negative_mid- documents, the number of folds k
-def kfold(p_docs_init, n_docs_init, k, threshold, metric):
-    print(f"Performing {k}-fold Validation...\n")
+def kfold(p_docs_init, n_docs_init, k, threshold, metric, verbose_mode):
+    print(f"Performing {k}-fold Validation...")
 
     performance_sum = 0
 
@@ -38,10 +42,12 @@ def kfold(p_docs_init, n_docs_init, k, threshold, metric):
         lambdas, logprior = train(p_rest, n_rest)
 
         # test the model on the remaining fold
-        performance = test(p_fold, n_fold, lambdas, logprior, threshold, metric)  # accuracy
+        performance = test(p_fold, n_fold, lambdas, logprior, threshold, metric, verbose_mode)  # accuracy
         performance_sum += performance
-        print("=====================================================================")
-        print(f"[{fold}]    Training/Testing Model  |  {round(performance * 100, 2)}% Accuracy\n\n")
+
+        if verbose_mode:
+            print("=====================================================================")
+            print(f"[{fold}]    Training/Testing Model  |  {round(performance * 100, 2)}% Accuracy\n\n")
 
     return performance_sum / k  # return averaged performance
 
@@ -63,7 +69,7 @@ def percentPredicted(match_count, p_count, n_count):
 
 # Input: positive_good+ documents, negative_mid- documents (unseen)
 # Output: performance of the model on the unseen data: p_fold union n_fold
-def test(p_fold, n_fold, lambdas, logprior, threshold, metric):
+def test(p_fold, n_fold, lambdas, logprior, threshold, metric, verbose_mode):
     # turn p_fold and n_fold into p_taglists and n_taglists
     p_taglists = [preprocess(doc)[0] for doc in p_fold]
     n_taglists = [preprocess(doc)[0] for doc in n_fold]
@@ -72,18 +78,18 @@ def test(p_fold, n_fold, lambdas, logprior, threshold, metric):
     n_match_count = 0
 
     for taglist in p_taglists:
-        if predict(taglist, lambdas, logprior, threshold):  # prediction: positive_good+
-            print("\t\t+")
+        if predict(taglist, lambdas, logprior, threshold, verbose_mode):  # prediction: positive_good+
+            if verbose_mode: print("\t\t+")
             p_match_count += 1
         else:
-            print("\t\tX")
+            if verbose_mode: print("\t\tX")
 
     for taglist in n_taglists:
-        if not predict(taglist, lambdas, logprior, threshold):  # prediction: negative_mid-
-            print("\t\t-")
+        if not predict(taglist, lambdas, logprior, threshold, verbose_mode):  # prediction: negative_mid-
+            if verbose_mode: print("\t\t-")
             n_match_count += 1
         else:
-            print("\t\tX")
+            if verbose_mode: print("\t\tX")
 
     # Select the accuracy metric to test on
     if metric == "POS":
@@ -109,11 +115,6 @@ def test(p_fold, n_fold, lambdas, logprior, threshold, metric):
 # (also ensure that the proportion of positive_good+ to negative_mid- is as close as possible to the original dataset)
 def partition(p_docs, n_docs, k, fold_i):
     m = len(p_docs) + len(n_docs)  # total number of documents
-
-    fold = None  # the fold portion of the union of all docs      (a tuple of positive_good+ and negative_mid- lists)
-    rest = None  # the remaining portion of the union of all docs (a tuple of positive_good+ and negative_mid- lists)
-
-    ratio = len(p_docs) / len(n_docs)  # initial pos/neg ratio among documents
 
     ## ---------------------------------------------------------------------------------------------
     fold_size = round(  (1 / k) * m  )      # number of elements in the fold

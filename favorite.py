@@ -10,8 +10,13 @@ def favorite(albums, lambdas, logprior):
     scored_albums = dict()
 
     for name in albums.keys():  # for each album
-        l = score(albums[name], lambdas, logprior)  # lambda score
+        tags = albums[name]  # list of tags for the specified album
+
+        l = score(tags, lambdas, logprior)  # lambda score
         scored_albums[name] = l  # add the album name and its score as an entry in scored_albums
+
+        # avg_lambda = score(tags, lambdas, logprior) / len(tags)  # net lambda score divided by number of tags
+        # scored_albums[name] = avg_lambda  # add the album name and its score as an entry in scored_albums
 
     scored_albums_dsc = dsort(scored_albums)  # scored albums sorted in descending score order
 
