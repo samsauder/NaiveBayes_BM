@@ -5,7 +5,7 @@ from helpers import as_table
 from predict import predict
 from preprocess import preprocess
 from training import train, kfold
-from colorama import Fore, Back, Style
+from colorama import Style
 
 # Returns a list of filename paths from a start index to an end index (both inclusive) in /resources/dataset/
 def gen_filenames(path):
@@ -33,6 +33,7 @@ def main():
     verbose_mode_dp = True   # individual training/testing output or not for display prediction
     verbose_mode_da = False  # individual training/testing output or not for display_accuracy
 
+    # REPL for album prediction
     repl(lambdas, logprior)
 
     # project_favorites(p_docs, n_docs, lambdas, logprior)
@@ -63,7 +64,7 @@ def bar(symbol, length):
 
 # Predict the sentiment of an album through a string of its comma-separated tags, lambdas, and logprior
 def predict_stdin(album_name, comma_separated_tags, lambdas, logprior, barlen):
-    tags = comma_separated_tags.split(", ")  # list of tags for an albumNone
+    tags = comma_separated_tags.strip().split(", ")  # list of tags for an albumNone
     bar("-", barlen)
 
     print(f" album:       {album_name}")
