@@ -1,5 +1,3 @@
 # Test album
 
-melancholic, atmospheric, instrumental, noisy, sombre, dense, meditative, hypnotic, soothing, cold, lush, ethereal, dark, urban, bittersweet, lonely, winter, war, surreal, suite, funereal, ominous, hazy, depressive, crackly, wind, mysterious, droning
-
-
+nocturnal, dark, lush, instrumental
