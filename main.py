@@ -5,7 +5,7 @@ from helpers import as_table
 from predict import predict
 from preprocess import preprocess
 from training import train, kfold
-
+from colorama import Fore, Back, Style
 
 # Returns a list of filename paths from a start index to an end index (both inclusive) in /resources/dataset/
 def gen_filenames(path):
@@ -15,8 +15,8 @@ def gen_filenames(path):
 
 
 def main():
-    print("NaiveBayes_BM")
-    print("=====================================================================\n\n")
+    # print("NaiveBayes_BM")
+    # print("=============================================================\n\n")
 
     # p_docs = gen_filenames("resources/dataset/positive_good+/")   # positive_good+ docs
     # p_docs = gen_filenames("resources/dataset/positive_excellent/")   # positive_excellent docs
@@ -33,10 +33,46 @@ def main():
     verbose_mode_dp = True   # individual training/testing output or not for display prediction
     verbose_mode_da = False  # individual training/testing output or not for display_accuracy
 
-    project_favorites(p_docs, n_docs, lambdas, logprior)
-    table(lambdas, "TAG", "LAMBDA")  # word-lambda table
-    display_prediction("/test/test", lambdas, logprior, threshold, verbose_mode_dp)  # classify the specified album, given lambdas and logprior
-    display_accuracy(p_docs, n_docs, threshold, k, metric, find_best_k, verbose_mode_da)  # show the accuracy of the model with the given lambda prediction threshold
+    repl(lambdas, logprior)
+
+    # project_favorites(p_docs, n_docs, lambdas, logprior)
+    # table(lambdas, "TAG", "LAMBDA")  # word-lambda table
+    # display_prediction("/test/test", lambdas, logprior, threshold, verbose_mode_dp)  # classify the specified album, given lambdas and logprior
+    # display_accuracy(p_docs, n_docs, threshold, k, metric, find_best_k, verbose_mode_da)  # show the accuracy of the model with the given lambda prediction threshold
+
+
+
+# Read-Eval-Print loop for album predictions
+def repl(lambdas, logprior):
+    l = 60  # bar length
+    sym = "-"
+    print("\n")
+
+    while True:
+        bar(sym, l)
+        album_name = input(" [ALBUM]    ")
+        comma_separated_tags = input(" [tags]     ")  # tags must be separated by commas
+        predict_stdin(album_name, comma_separated_tags, lambdas, logprior, l)  # predict result for the given album
+        bar(sym, l)
+        print("\n\n")
+
+
+def bar(symbol, length):
+    print(symbol * length)
+
+
+# Predict the sentiment of an album through a string of its comma-separated tags, lambdas, and logprior
+def predict_stdin(album_name, comma_separated_tags, lambdas, logprior, barlen):
+    tags = comma_separated_tags.split(", ")  # list of tags for an albumNone
+    bar("-", barlen)
+
+    print(f" album:       {album_name}")
+
+    is_positive = predict(tags, lambdas, logprior, 0, True)  # also prints lambda value
+    label = Style.BRIGHT + "POSITIVE" if is_positive else Style.DIM + "negative"
+
+    print(f" prediction:  {label} {Style.RESET_ALL}")
+
 
 
 # Show the ranked list of album names and their net lambda scores

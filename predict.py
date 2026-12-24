@@ -1,4 +1,5 @@
 # Predict pos/neg from a list of tags
+from colorama import Fore
 
 
 # Input: a list of tags, the lambdas dictionary, the logprior (from training)
@@ -7,7 +8,8 @@ def predict(taglist, lambdas, logprior, threshold, verbose_mode):
     sum = score(taglist, lambdas, logprior)
 
     if verbose_mode:
-        print(f"\t(λ)  {round(sum, 2)}")
+        color = Fore.LIGHTBLUE_EX if sum > 0 else Fore.LIGHTYELLOW_EX
+        print(f" λ:           {color}{round(sum, 2)}{Fore.RESET}")
 
     return sum > threshold  # return True if net lambda score is greater than 0
 
