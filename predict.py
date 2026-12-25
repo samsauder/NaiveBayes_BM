@@ -8,10 +8,10 @@ def predict(taglist, lambdas, logprior, threshold, verbose_mode):
     sum = score(taglist, lambdas, logprior)
 
     if verbose_mode:
-        color = Fore.LIGHTBLUE_EX if sum > 0 else Fore.LIGHTRED_EX
+        color = Fore.LIGHTBLUE_EX if sum > threshold else Fore.LIGHTRED_EX
         print(f" λ:           {color}{round(sum, 2)}{Fore.RESET}")
 
-    return sum > threshold  # return True if net lambda score is greater than 0
+    return sum > threshold  # return True if net lambda score is greater than threshold
 
 
 # Input: a list of tags, the lambdas dictionary, the logprior (from training)

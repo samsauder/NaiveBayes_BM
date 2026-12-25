@@ -27,20 +27,20 @@ def main():
 
     # ---------------------------------------------------------------------------------------------------------------
     threshold = 0  # num that lambda scores must be above to be positive_good+
-    k = 20  # best for POS: 20
+    k = 10  # best for POS: 20
     metric = "POS"
     find_best_k = False
     verbose_mode_dp = True   # individual training/testing output or not for display prediction
     verbose_mode_da = False  # individual training/testing output or not for display_accuracy
 
-    # REPL for album prediction
-    repl(lambdas, logprior)
-
     # project_favorites(p_docs, n_docs, lambdas, logprior)
     # table(lambdas, "TAG", "LAMBDA")  # word-lambda table
     # display_prediction("/test/test", lambdas, logprior, threshold, verbose_mode_dp)  # classify the specified album, given lambdas and logprior
-    # display_accuracy(p_docs, n_docs, threshold, k, metric, find_best_k, verbose_mode_da)  # show the accuracy of the model with the given lambda prediction threshold
+    display_accuracy(p_docs, n_docs, threshold, k, metric, find_best_k, verbose_mode_da)  # show the accuracy of the model with the given lambda prediction threshold
 
+    # print(f"\n\nλ Threshold : {threshold}")
+    # REPL for album prediction
+    # repl(lambdas, logprior)
 
 
 # Read-Eval-Print loop for album predictions
@@ -52,8 +52,9 @@ def repl(lambdas, logprior):
     while True:
         bar(sym, l)
         album_name = input(" [ALBUM]    ")
+        artist_name = input(" [ARTIST]   ")
         comma_separated_tags = input(" [tags]     ")  # tags must be separated by commas
-        predict_stdin(album_name, comma_separated_tags, lambdas, logprior, l)  # predict result for the given album
+        predict_stdin(album_name, artist_name, comma_separated_tags, lambdas, logprior, l)  # predict result for the given album
         bar(sym, l)
         print("\n\n")
 
@@ -63,11 +64,12 @@ def bar(symbol, length):
 
 
 # Predict the sentiment of an album through a string of its comma-separated tags, lambdas, and logprior
-def predict_stdin(album_name, comma_separated_tags, lambdas, logprior, barlen):
+def predict_stdin(album_name, artist_name, comma_separated_tags, lambdas, logprior, barlen):
     tags = comma_separated_tags.strip().split(", ")  # list of tags for an albumNone
     bar("-", barlen)
 
     print(f" album:       {album_name}")
+    print(f" artist:      {artist_name}")
 
     is_positive = predict(tags, lambdas, logprior, 0, True)  # also prints lambda value
     label = Style.BRIGHT + "POSITIVE" if is_positive else Style.DIM + "negative"
