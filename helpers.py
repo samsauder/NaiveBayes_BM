@@ -60,4 +60,4 @@ def prob_smooth(word, freqs):
 # Visualize a dictionary as an ASCII table
 def as_table(dictionary):
     for k, v in dictionary.items():
-        print("{:<100} {:<30}".format(k, round(v, 2)))
+        print("{:<50} {:<30}".format(k, round(v, 2)))

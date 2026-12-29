@@ -27,20 +27,19 @@ def main():
 
     # ---------------------------------------------------------------------------------------------------------------
     threshold = 0  # num that lambda scores must be above to be positive_good+
-    k = 20  # best for POS: 20
+    k = 21  # best for POS: 20
     metric = "POS"
     find_best_k = False
     verbose_mode_dp = True   # individual training/testing output or not for display prediction
     verbose_mode_da = False  # individual training/testing output or not for display_accuracy
 
-    # REPL for album prediction
-    repl(lambdas, logprior)
+    table(lambdas, "TAG", "LAMBDA")  # word-lambda table
 
     # project_favorites(p_docs, n_docs, lambdas, logprior)
-    # table(lambdas, "TAG", "LAMBDA")  # word-lambda table
-    # display_prediction("/test/test", lambdas, logprior, threshold, verbose_mode_dp)  # classify the specified album, given lambdas and logprior
     # display_accuracy(p_docs, n_docs, threshold, k, metric, find_best_k, verbose_mode_da)  # show the accuracy of the model with the given lambda prediction threshold
 
+    # REPL for album prediction
+    ## repl(lambdas, logprior)
 
 
 # Read-Eval-Print loop for album predictions
@@ -113,8 +112,8 @@ def lambda_table(lambdas):
 # INPUT: two strings denoting column names
 def table(lambdas, col1, col2):
     print("\n\n")
-    print("{:<100} {:<30}".format(col1, col2))
-    print("----------------------------------------------------------------------------------------------------------------")
+    print("{:<50} {:<30}".format(col1, col2))
+    bar('-', 100)
     as_table(lambdas)
 
 
