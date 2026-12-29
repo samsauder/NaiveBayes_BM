@@ -15,7 +15,7 @@ def preprocess(filename):
                 name = n1.strip(" ")
 
             if not (line[0] == "#" or line.strip() == ""):  # if line is neither blank nor a comment
-                line_tags = line.split(", ")
+                line_tags = line.strip().split(", ")
                 tags.extend(line_tags)  # tokenize tag-list in file
 
     return tags, name
