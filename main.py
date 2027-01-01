@@ -57,7 +57,7 @@ def repl(lambdas, logprior):
         tags = comma_separated_tags.strip().split(", ")  # list of tags for an albumNone
         predict_stdin(album_name, tags, lambdas, logprior, l)  # predict result for the given album
 
-        rankings = ranked_taglist(tags, lambdas, 10)
+        rankings = ranked_taglist(tags, lambdas, 10, 1.0)
         print("\n")
 
         table(rankings, "TAG", "λ", l)
@@ -99,15 +99,19 @@ def project_favorites(p_docs, n_docs, lambdas, logprior):
     table(scored_albums_dsc, "ALBUM", "LAMBDA (Σ)", 100)
 
 
-# IN:  a list of tags for an album, a lambda table, a logprior, n (# of top rows to return)
+# IN:  a list of tags for an album, a lambda table, a logprior, n (max # of rows to return)
 # OUT: a ranked tag-lambda table (descending)
-def ranked_taglist(tags, lambdas, n):
+def ranked_taglist(tags, lambdas, n, threshold):
     # print(f"\n[TOP {n} TAGS]")
 
     rankings_dict = dict()
 
     for tag in tags:  # for each tag in tags
         tag_score = lambdas[tag]  # lookup lambda score of tag
+
+        if tag_score < threshold:  # don't add entries with scores below threshold
+            continue
+
         rankings_dict.update({tag : tag_score})  # add the tag-score to the rankings dictionary
 
     rankings_dict_desc = dsort(rankings_dict)  # sort rankings_dict in descending order
