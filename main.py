@@ -1,7 +1,8 @@
+import itertools
 import os
 
 from favorite import favorite
-from helpers import as_table
+from helpers import as_table, dsort
 from predict import predict
 from preprocess import preprocess
 from training import train, kfold
@@ -26,20 +27,21 @@ def main():
     lambdas, logprior = train(p_docs, n_docs)
 
     # ---------------------------------------------------------------------------------------------------------------
-    threshold = 0  # num that lambda scores must be above to be positive_good+
+    threshold = 8  # num that lambda scores must be above to be positive_good+
     k = 21  # best for POS: 20
     metric = "POS"
     find_best_k = False
     verbose_mode_dp = True   # individual training/testing output or not for display prediction
     verbose_mode_da = False  # individual training/testing output or not for display_accuracy
 
-    table(lambdas, "TAG", "LAMBDA")  # word-lambda table
+    ## table(lambdas, "TAG", "LAMBDA")  # word-lambda table
 
+    ##
     # project_favorites(p_docs, n_docs, lambdas, logprior)
-    # display_accuracy(p_docs, n_docs, threshold, k, metric, find_best_k, verbose_mode_da)  # show the accuracy of the model with the given lambda prediction threshold
+    ## display_accuracy(p_docs, n_docs, threshold, k, metric, find_best_k, verbose_mode_da)  # show the accuracy of the model with the given lambda prediction threshold
 
     # REPL for album prediction
-    ## repl(lambdas, logprior)
+    repl(lambdas, logprior)
 
 
 # Read-Eval-Print loop for album predictions
@@ -49,11 +51,18 @@ def repl(lambdas, logprior):
     print("\n")
 
     while True:
-        bar(sym, l)
-        album_name = input(" [ALBUM]    ")
-        comma_separated_tags = input(" [tags]     ")  # tags must be separated by commas
-        predict_stdin(album_name, comma_separated_tags, lambdas, logprior, l)  # predict result for the given album
-        bar(sym, l)
+        bar("=", l)
+        album_name = input("[ALBUM]    ")
+        comma_separated_tags = input("[tags]     ")  # tags must be separated by commas
+        tags = comma_separated_tags.strip().split(", ")  # list of tags for an albumNone
+        predict_stdin(album_name, tags, lambdas, logprior, l)  # predict result for the given album
+
+        rankings = ranked_taglist(tags, lambdas, 10)
+        print("\n")
+
+        table(rankings, "TAG", "λ", l)
+
+        bar("=", l)
         print("\n\n")
 
 
@@ -61,9 +70,9 @@ def bar(symbol, length):
     print(symbol * length)
 
 
-# Predict the sentiment of an album through a string of its comma-separated tags, lambdas, and logprior
-def predict_stdin(album_name, comma_separated_tags, lambdas, logprior, barlen):
-    tags = comma_separated_tags.strip().split(", ")  # list of tags for an albumNone
+# Predict the sentiment of an album through a string of its list of tags, lambdas, and logprior
+def predict_stdin(album_name, tags, lambdas, logprior, barlen):
+    # tags = comma_separated_tags.strip().split(", ")  # list of tags for an albumNone
     bar("-", barlen)
 
     print(f" album:       {album_name}")
@@ -87,7 +96,23 @@ def project_favorites(p_docs, n_docs, lambdas, logprior):
         albums[name] = tags  # add {name : tags} entry to the album dictionary
 
     scored_albums_dsc = favorite(albums, lambdas, logprior)  # get a table of favorite albums by lambda score
-    table(scored_albums_dsc, "ALBUM", "LAMBDA (Σ)")
+    table(scored_albums_dsc, "ALBUM", "LAMBDA (Σ)", 100)
+
+
+# IN:  a list of tags for an album, a lambda table, a logprior, n (# of top rows to return)
+# OUT: a ranked tag-lambda table (descending)
+def ranked_taglist(tags, lambdas, n):
+    # print(f"\n[TOP {n} TAGS]")
+
+    rankings_dict = dict()
+
+    for tag in tags:  # for each tag in tags
+        tag_score = lambdas[tag]  # lookup lambda score of tag
+        rankings_dict.update({tag : tag_score})  # add the tag-score to the rankings dictionary
+
+    rankings_dict_desc = dsort(rankings_dict)  # sort rankings_dict in descending order
+    return dict(itertools.islice(rankings_dict_desc.items(), n))  # return top
+
 
 
 def display_accuracy(p_docs, n_docs, threshold, k, metric, find_best_k, verbose_mode):
@@ -104,16 +129,16 @@ def display_accuracy(p_docs, n_docs, threshold, k, metric, find_best_k, verbose_
 # Show the lambdas table of {word : score} entries
 def lambda_table(lambdas):
     print("\n")
-    table(lambdas, "TAG", "LAMBDA")
+    table(lambdas, "TAG", "LAMBDA", 100)
     print("---------------------------------------------------------------------------------------------------------")
     as_table(lambdas)
 
 
 # INPUT: two strings denoting column names
-def table(lambdas, col1, col2):
-    print("\n\n")
+def table(lambdas, col1, col2, len):
+    # print("\n\n")
     print("{:<50} {:<30}".format(col1, col2))
-    bar('-', 100)
+    bar('-', len)
     as_table(lambdas)
 
 
